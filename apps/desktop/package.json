@@ -8,7 +8,7 @@
     "typecheck": "node --check main.js && node --check preload.js && node --check renderer/app.js && node --check services/pdfParser.js && node --check data/storage.js"
   },
   "dependencies": {
-    "pdf-parse": "^1.1.1"
+    "pdfjs-dist": "^4.7.76"
   },
   "devDependencies": {
     "electron": "^34.2.0"

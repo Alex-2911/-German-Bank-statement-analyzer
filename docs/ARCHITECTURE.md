@@ -6,9 +6,9 @@ German Bank Statement Analyzer currently ships as a plain JavaScript Electron ap
 
 - **Electron main process**: creates the desktop window, reads selected local PDF/CSV files, extracts PDF text locally, computes file hashes, and merges parsed data.
 - **Preload bridge**: exposes a small `window.bankAnalyzer` IPC API for loading, saving, and importing local data.
-- **Static renderer**: renders account navigation, summary cards, transaction tables, and analysis views without a browser build step.
+- **Static renderer**: renders persistent account/period navigation, summary projections, transaction tables, and monthly/yearly analysis views without a browser build step.
 - **JSON storage helper**: persists data in Electron `userData` as `german-bank-statement-analyzer-data.json`.
-- **Generic parser helper**: parses common German amount/date patterns and simple giro/depot summary text layouts.
+- **Generic parser helper**: parses common German amount/date patterns, semicolon-delimited CSV exports, and simple giro/depot summary text layouts.
 
 ## Deterministic transaction identity
 

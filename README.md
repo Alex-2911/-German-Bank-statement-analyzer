@@ -12,6 +12,7 @@ The project is intentionally generic for public release. It does not include spe
 - Core features require no cloud services.
 - No telemetry, trackers, or auto-upload behavior.
 - Imported files are read locally and are not committed to this repository.
+- Imported statement text is not copied into debug files.
 - Runtime data is stored in Electron `userData` as `german-bank-statement-analyzer-data.json`.
 - Demo and parser examples must stay synthetic and generic.
 
@@ -25,9 +26,12 @@ The project is intentionally generic for public release. It does not include spe
 - Two-row period navigation for year/month analysis and year/month transactions.
 - Local PDF/CSV import via the **Import PDF / CSV** button.
 - Summary cards for income, expense, net, opening balance, and closing balance.
+- Whole-euro average and year-projection values for income, expense, net, and closing balance.
 - Giro transaction tables split into Outcome and Income columns.
 - Generic category and tag assignment using exactly these tags: `Fixed`, `Variable`, `Saving`.
-- Depot summary views with month-level deposits/income, opening balance, closing balance, net movement, and optional shares/price-per-share fields.
+- Monthly and yearly analysis cards for trends, expense tags, expense categories, and top entries.
+- Account switching preserves the selected month and analysis/transaction view.
+- Depot summary and analysis views with contributions, market result, opening balance, closing balance, net movement, and optional shares/price-per-share fields.
 
 ## Parser status
 
@@ -38,7 +42,7 @@ Users should manually validate parsed transactions, categories, tags, opening ba
 ## Repository structure
 
 - `apps/desktop/main.js` – Electron main process, local import workflow, and summary merge logic.
-- `apps/desktop/preload.js` – secure IPC bridge exposed as `window.bankAnalyzer`.
+- `apps/desktop/preload.js` – secure IPC bridge exposed as `window.api`.
 - `apps/desktop/data/storage.js` – JSON storage helper for Electron `userData`.
 - `apps/desktop/services/pdfParser.js` – generic parser helpers for German dates, amounts, giro transactions, and depot summaries.
 - `apps/desktop/renderer/app.js` – plain JavaScript static renderer.

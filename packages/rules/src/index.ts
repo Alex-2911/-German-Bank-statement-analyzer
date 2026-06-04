@@ -6,7 +6,7 @@ export const builtInRules: Rule[] = [
   ["Real estate posting", "contains", "buchung beleglos", "Real estate", "Fixed", 30],
   ["Real estate loan", "contains", "darl.-leistung", "Real estate", "Fixed", 40],
   ["Transport tax", "contains", "bundeskasse kfz-steuer", "Transport", "Variable", 50],
-  ["Subscriptions payment", "contains", "paypal", "Subscriptions", "Variable", 60],
+  ["Subscriptions payment", "contains", "subscription", "Subscriptions", "Variable", 60],
   ["Sport club", "contains", "judo-club", "Sport", "Variable", 70],
   ["Saving fees", "contains", "depotgebuehren", "Saving", "Saving", 80]
 ].map(([name, matchType, pattern, category, defaultTag, priority], index) => ({
