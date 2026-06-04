@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>German Bank Statement Analyzer</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <section id="accountView" class="panel account-view">
+        <div class="account-hero">
+          <p class="eyebrow">Select Account</p>
+          <h1>German Bank Statement Analyzer</h1>
+          <p class="subtitle">Choose an account to explore your statements.</p>
+        </div>
+        <div class="account-grid" id="accountGrid"></div>
+      </section>
+
+      <div id="mainView" class="hidden">
+      <header class="hero">
+        <div>
+          <p class="eyebrow">Local-only personal budget</p>
+          <h1>German Bank Statement Analyzer</h1>
+          <p class="subtitle">Import bank statements, auto-categorize spending, and stay private.</p>
+        </div>
+        <div class="actions">
+          <div id="activeAccount" class="meta"></div>
+          <button id="changeAccount" class="secondary">Change Account</button>
+          <button id="importBtn" class="primary">Import PDF / CSV</button>
+          <div id="lastImport" class="meta"></div>
+        </div>
+      </header>
+      <div id="quickAccounts" class="tabs quick-accounts"></div>
+
+      <div class="tabs" id="monthTabs"></div>
+
+      <section class="panel" id="summarySection">
+        <div id="summaryMonth" class="summary-month hidden"></div>
+        <div id="summaryMonthTabs" class="tabs hidden"></div>
+        <div class="summary">
+          <div class="summary-card">
+            <span>Income</span>
+            <strong id="incomeTotal">€0.00</strong><small id="incomeMeta" class="summary-meta"></small>
+          </div>
+          <div class="summary-card">
+            <span>Expense</span>
+            <strong id="expenseTotal">€0.00</strong><small id="expenseMeta" class="summary-meta"></small>
+          </div>
+          <div class="summary-card">
+            <span>Net</span>
+            <strong id="netTotal">€0.00</strong><small id="netMeta" class="summary-meta"></small>
+          </div>
+          <div class="summary-card">
+            <span>Opening Balance</span>
+            <strong id="openingBalance">€0.00</strong>
+          </div>
+          <div class="summary-card">
+            <span>Closing Balance</span>
+            <strong id="closingBalance">€0.00</strong>
+            <small id="closingBalanceProjection" class="summary-meta"></small>
+          </div>
+        </div>
+        <div class="summary-actions">
+          <button id="editBalances" class="secondary small hidden">Edit balances</button>
+        </div>
+      </section>
+
+      <section class="panel grid" id="categoriesSection">
+        <details class="card">
+          <summary class="card-header summary-row">
+            <h2>Categories</h2>
+            <button id="addCategory" class="secondary">Add</button>
+          </summary>
+          <ul id="categoryList" class="list"></ul>
+        </details>
+        <details class="card">
+          <summary class="card-header summary-row">
+            <h2>Rules</h2>
+            <button id="addRule" class="secondary">Add</button>
+          </summary>
+          <div class="rule-hint">Rules auto-apply when the keyword is found in the description.</div>
+          <div id="ruleList" class="rules"></div>
+        </details>
+      </section>
+
+      <section class="panel" id="transactionsSection">
+        <div class="card">
+          <div class="card-header">
+            <h2 id="transactionsTitle">Transactions</h2>
+            <div class="view-tabs">
+              <button class="tab active" data-view="transactions">Transactions</button>
+              <button class="tab" data-view="analysis">Analysis</button>
+            </div>
+            <div class="filters">
+              <input id="search" class="search" placeholder="Search description or category" />
+              <select id="sortFilter" class="tag-filter">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+              </select>
+              <select id="tagFilter" class="tag-filter">
+                <option value="all">All tags</option>
+                <option value="Fixed">Fixed</option>
+                <option value="Variable">Variable</option>
+                <option value="Saving">Saving</option>
+              </select>
+            </div>
+          </div>
+          <div id="analysisView" class="analysis hidden">
+            <div class="analysis-grid">
+              <div class="analysis-card compact-summary-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3 id="analysisCard1Title">Expense Tags</h3>
+                    <p id="analysisCard1Subtitle">Fixed vs Variable vs Saving (selected month)</p>
+                  </div>
+                  <div class="analysis-total" id="analysisTotal">€0,00</div>
+                </div>
+                <div class="analysis-body">
+                  <svg id="expensePie" viewBox="0 0 200 200" class="pie"></svg>
+                  <div id="expenseLegend" class="legend"></div>
+                </div>
+              </div>
+              <div class="analysis-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3 id="analysisCard2Title">Expense by Category</h3>
+                    <p id="analysisCard2Subtitle">Top categories (selected month)</p>
+                  </div>
+                </div>
+                <svg id="categoryBars" viewBox="0 0 420 220" class="bars"></svg>
+              </div>
+              <div class="analysis-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3 id="analysisCard3Title">Income vs Expense</h3>
+                    <p id="analysisCard3Subtitle">Stacked by tags (selected month)</p>
+                  </div>
+                </div>
+                <svg id="incomeOutcomeBars" viewBox="0 0 360 160" class="bars"></svg>
+                <div id="barLegend" class="legend horizontal"></div>
+              </div>
+              <div class="analysis-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3 id="analysisCard4Title">Net Trend</h3>
+                    <p id="analysisCard4Subtitle">Last 6 months</p>
+                  </div>
+                </div>
+                <svg id="netTrend" viewBox="0 0 420 180" class="bars"></svg>
+              </div>
+              <div class="analysis-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3 id="analysisCard5Title">Top Expenses</h3>
+                    <p id="analysisCard5Subtitle">Largest 5 (selected month)</p>
+                  </div>
+                </div>
+                <div id="topExpenses" class="top-list"></div>
+              </div>
+              <div class="analysis-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3 id="analysisCard6Title">Top Income</h3>
+                    <p id="analysisCard6Subtitle">Largest 5 (selected month)</p>
+                  </div>
+                </div>
+                <div id="topIncome" class="top-list"></div>
+              </div>
+            </div>
+          </div>
+          <div id="yearAnalysisView" class="analysis hidden">
+            <div id="yearTabs" class="tabs"></div>
+            <div class="analysis-grid">
+              <div class="analysis-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3 id="yearTitle">Year Overview</h3>
+                    <p>Income, Expense, Net by year</p>
+                  </div>
+                </div>
+                <div id="yearSummary" class="legend"></div>
+              </div>
+              <div class="analysis-card compact-summary-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3>Expense Tags</h3>
+                    <p>Fixed vs Variable vs Saving (selected year)</p>
+                  </div>
+                  <div class="analysis-total" id="yearExpenseTotal">€0</div>
+                </div>
+                <div class="analysis-body">
+                  <svg id="yearExpensePie" viewBox="0 0 200 200" class="pie"></svg>
+                  <div id="yearExpenseLegend" class="legend"></div>
+                </div>
+              </div>
+              <div class="analysis-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3>Expense by Category</h3>
+                    <p>Top categories (selected year)</p>
+                  </div>
+                </div>
+                <svg id="yearCategoryBars" viewBox="0 0 420 220" class="bars"></svg>
+              </div>
+              <div class="analysis-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3>Tag Comparison (2 months)</h3>
+                    <p>Fixed, Variable, Saving</p>
+                  </div>
+                  <div class="year-compare-controls">
+                    <select id="yearCompareA" class="tag-filter"></select>
+                    <select id="yearCompareB" class="tag-filter"></select>
+                  </div>
+                </div>
+                <div class="chart-shell">
+                  <svg id="yearTagCompare" viewBox="0 0 420 220" class="bars year-compare-chart"></svg>
+                </div>
+                <div id="yearTagCompareLegend" class="legend horizontal"></div>
+                <div id="yearCompareInsight" class="compare-insight"></div>
+              </div>
+              <div class="analysis-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3>Monthly Net Trend</h3>
+                    <p>January to December</p>
+                  </div>
+                </div>
+                <svg id="yearTrend" viewBox="0 0 420 180" class="bars"></svg>
+                <div id="yearNetList" class="legend compact-balance-list"></div>
+                <div id="yearNetTotal" class="compare-insight compact-metric"></div>
+              </div>
+              <div class="analysis-card">
+                <div class="analysis-head">
+                  <div>
+                    <h3>Closing Balance by Month</h3>
+                    <p>January to December</p>
+                  </div>
+                </div>
+                <svg id="yearClosingBalances" viewBox="0 0 420 180" class="bars"></svg>
+                <div id="yearClosingBalanceList" class="legend compact-balance-list"></div>
+                <div id="yearClosingBalanceTotal" class="compare-insight compact-metric"></div>
+              </div>
+            </div>
+          </div>
+          <div class="split-tables" id="transactionsView">
+            <div class="table">
+              <div class="table-title">
+                <span>Outcome</span>
+                <span class="table-total" id="expenseTotalColumn">€0.00</span>
+              </div>
+              <div class="table-head sticky-head">
+                <span>Date</span>
+                <span>Description</span>
+                <span>Amount / Category / Tag</span>
+              </div>
+              <div id="expenseRows" class="table-body"></div>
+            </div>
+            <div class="table">
+              <div class="table-title">
+                <span>Income</span>
+                <span class="table-total" id="incomeTotalColumn">€0.00</span>
+              </div>
+              <div class="table-head sticky-head">
+                <span>Date</span>
+                <span>Description</span>
+                <span>Amount / Category / Tag</span>
+              </div>
+              <div id="incomeRows" class="table-body"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+      </div>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>

@@ -9,8 +9,8 @@
   ],
   "scripts": {
     "dev": "npm run dev -w apps/desktop",
-    "build": "npm run build -ws",
-    "typecheck": "npm run typecheck -ws",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
     "lint:guardrails": "node scripts/guardrails-check.mjs"
   },
   "license": "MIT"

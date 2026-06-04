@@ -1,103 +1,119 @@
-const fs = require("node:fs");
-const path = require("node:path");
+const fs = require('fs');
+const path = require('path');
+const { app } = require('electron');
 
-const STORAGE_FILE_NAME = "german-bank-statement-analyzer-data.json";
-const ACCOUNT_IDS = ["primary-giro", "primary-depot", "secondary-giro", "secondary-depot"];
-const DEFAULT_CATEGORIES = [
-  "Cash",
-  "Dining",
-  "Gifts",
-  "Groceries",
-  "Health",
-  "Household items",
-  "Income",
-  "Insurance",
-  "Other",
-  "Real estate",
-  "Rent",
-  "Saving",
-  "Shopping",
-  "Sport",
-  "Subscriptions",
-  "Transport",
-  "Utilities"
-];
-const DEFAULT_TAGS = ["Fixed", "Variable", "Saving"];
+const defaultData = {
+  categories: [
+    'Rent',
+    'Groceries',
+    'Utilities',
+    'Transport',
+    'Dining',
+    'Shopping',
+    'Household items',
+    'Gifts',
+    'Health',
+    'Subscriptions',
+    'Income',
+    'Other',
+    'Cash',
+    'Insurance',
+    'Real estate',
+    'Saving',
+    'Sport'
+  ],
+  categoryTags: {
+    Rent: 'Fixed',
+    Groceries: 'Variable',
+    Utilities: 'Fixed',
+    Transport: 'Variable',
+    Dining: 'Variable',
+    Shopping: 'Variable',
+    'Household items': 'Variable',
+    Gifts: 'Variable',
+    Health: 'Fixed',
+    Subscriptions: 'Fixed',
+    Income: 'Variable',
+    Other: 'Variable',
+    Cash: 'Variable',
+    Insurance: 'Fixed',
+    'Real estate': 'Fixed',
+    Saving: 'Saving',
+    Sport: 'Fixed'
+  },
+  rules: [],
+  tagRules: [],
+  transactions: [],
+  balances: [],
+  summaries: [],
+  lastImport: null
+};
 
-function createDefaultAccount(id) {
-  const isDepot = id.endsWith("depot");
-  return {
-    id,
-    transactions: [],
-    summaries: {},
-    categories: isDepot ? [] : [...DEFAULT_CATEGORIES],
-    rules: isDepot
-      ? []
-      : [
-          { id: "rule-insurance", keyword: "insurance", category: "Insurance", tag: "Fixed" },
-          { id: "rule-subscription", keyword: "subscription", category: "Subscriptions", tag: "Fixed" },
-          { id: "rule-utility", keyword: "utility", category: "Utilities", tag: "Fixed" },
-          { id: "rule-real-estate", keyword: "real estate", category: "Real estate", tag: "Fixed" },
-          { id: "rule-saving", keyword: "saving", category: "Saving", tag: "Saving" },
-          { id: "rule-depot", keyword: "depot", category: "Saving", tag: "Saving" },
-          { id: "rule-investment", keyword: "investment", category: "Saving", tag: "Saving" }
-        ]
-  };
+function dataPath() {
+  const base = app.getPath('userData');
+  return path.join(base, 'german-bank-statement-analyzer-data.json');
 }
 
-function createEmptyData() {
-  return {
-    schemaVersion: 1,
-    updatedAt: new Date().toISOString(),
-    accounts: Object.fromEntries(ACCOUNT_IDS.map((id) => [id, createDefaultAccount(id)])),
-    imports: []
-  };
-}
-
-function ensureShape(data) {
-  const shaped = data && typeof data === "object" ? data : createEmptyData();
-  shaped.schemaVersion = 1;
-  shaped.accounts = shaped.accounts && typeof shaped.accounts === "object" ? shaped.accounts : {};
-  for (const id of ACCOUNT_IDS) {
-    const defaults = createDefaultAccount(id);
-    shaped.accounts[id] = { ...defaults, ...(shaped.accounts[id] || {}) };
-    shaped.accounts[id].transactions = Array.isArray(shaped.accounts[id].transactions) ? shaped.accounts[id].transactions : [];
-    shaped.accounts[id].summaries = shaped.accounts[id].summaries && typeof shaped.accounts[id].summaries === "object" ? shaped.accounts[id].summaries : {};
-    shaped.accounts[id].categories = id.endsWith("depot")
-      ? []
-      : [...new Set([...(shaped.accounts[id].categories || []), ...DEFAULT_CATEGORIES])].sort((a, b) => a.localeCompare(b));
-    shaped.accounts[id].rules = Array.isArray(shaped.accounts[id].rules) ? shaped.accounts[id].rules : defaults.rules;
-  }
-  shaped.imports = Array.isArray(shaped.imports) ? shaped.imports : [];
-  return shaped;
-}
-
-function createStorage(userDataPath) {
-  const filePath = path.join(userDataPath, STORAGE_FILE_NAME);
-
-  function load() {
-    try {
-      return ensureShape(JSON.parse(fs.readFileSync(filePath, "utf8")));
-    } catch {
-      return createEmptyData();
+function load() {
+  const file = dataPath();
+  if (!fs.existsSync(file)) return { ...defaultData };
+  try {
+    const raw = fs.readFileSync(file, 'utf-8');
+    const parsed = JSON.parse(raw);
+    const data = {
+      ...defaultData,
+      ...parsed,
+      categories: Array.isArray(parsed.categories) ? parsed.categories : defaultData.categories,
+      rules: Array.isArray(parsed.rules) ? parsed.rules : [],
+      tagRules: Array.isArray(parsed.tagRules) ? parsed.tagRules : [],
+      transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+      balances: Array.isArray(parsed.balances) ? parsed.balances : [],
+      summaries: Array.isArray(parsed.summaries) ? parsed.summaries : [],
+      categoryTags: parsed.categoryTags && typeof parsed.categoryTags === 'object'
+        ? { ...defaultData.categoryTags, ...parsed.categoryTags }
+        : { ...defaultData.categoryTags }
+    };
+    const hasCustomTags = parsed.categoryTags && Object.keys(parsed.categoryTags || {}).length > 0;
+    if (!hasCustomTags) {
+      data.transactions.forEach((tx) => {
+        if (tx && tx.category && data.categoryTags[tx.category]) {
+          tx.tag = data.categoryTags[tx.category];
+        }
+      });
     }
+    // Ensure categories include defaults and any categories already used by transactions.
+    const mergedDefaults = [...defaultData.categories];
+    data.categories.forEach((cat) => {
+      if (!mergedDefaults.includes(cat)) mergedDefaults.push(cat);
+    });
+    data.categories = mergedDefaults;
+    const used = new Set(data.transactions.map((t) => t.category).filter(Boolean));
+    if (used.size) {
+      const merged = [...data.categories];
+      used.forEach((cat) => {
+        if (!merged.includes(cat)) merged.push(cat);
+      });
+      data.categories = merged;
+    }
+    data.categories = [...new Set(data.categories)].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
+    return data;
+  } catch (err) {
+    return { ...defaultData };
   }
-
-  function save(data) {
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    const shaped = ensureShape(data);
-    shaped.updatedAt = new Date().toISOString();
-    fs.writeFileSync(filePath, JSON.stringify(shaped, null, 2));
-    return shaped;
-  }
-
-  function update(mutator) {
-    const data = load();
-    const result = mutator(data) || data;
-    return save(result);
-  }
-
-  return { filePath, load, save, update };
 }
 
-module.exports = { ACCOUNT_IDS, DEFAULT_CATEGORIES, DEFAULT_TAGS, STORAGE_FILE_NAME, createStorage };
+function save(data) {
+  const file = dataPath();
+  const payload = {
+    ...data,
+    categories: Array.isArray(data.categories)
+      ? [...new Set(data.categories)].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }))
+      : []
+  };
+  fs.writeFileSync(file, JSON.stringify(payload, null, 2));
+}
+
+module.exports = {
+  load,
+  save
+};
